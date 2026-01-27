@@ -1,0 +1,10 @@
+name = "MyBinning"
+uuid = "d457abca-5759-4db2-b5ad-e12e74865686"
+version = "0.1.0"
+authors = ["jstoiber "]
+
+[deps]
+PythonPlot = "274fc56d-3b97-40fa-a1cd-1b4a50311bf9"
+
+[compat]
+PythonPlot = "1.0.6"
