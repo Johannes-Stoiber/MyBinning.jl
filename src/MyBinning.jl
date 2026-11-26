@@ -1,6 +1,7 @@
 module MyBinning
 
 using PythonPlot
+using ProgressMeter
 
 function write_1Dbinning(filename::String, binning::Matrix, limits::Tuple)
     Nbin = size(binning, 1)
@@ -70,7 +71,7 @@ function bin_1D(field::Vector{<:Real}, boundaries::Vector{<:Real}; weights::Unio
         end 
         if show_progress
             idx_p += 1
-            Progressmeter.update!(P, idx_p)
+            ProgressMeter.update!(P, idx_p)
         end 
     end
     if isnothing(weights)
@@ -88,7 +89,7 @@ function bin_1D(field::Vector{<:Real}, boundaries::Vector{<:Real}; weights::Unio
         if !additional_stats
             return counts, weights_binned
         else
-            add_stats = Dict("count0" => sum(idx .== 0), "countN" => sum(idx.>Nbin), "weights_below_xmin" => sum(weights[idx.==0]), "weights_above_xmax" => sum(weights[idx.>N]), "sum_weights" => sum(weights))
+            add_stats = Dict("count0" => sum(idx .== 0), "countN" => sum(idx.>Nbin), "weights_below_xmin" => sum(weights[idx.==0]), "weights_above_xmax" => sum(weights[idx.>Nbin]), "sum_weights" => sum(weights))
             return counts, weights_binned, add_stats
         end
         if !isnothing(savename); write_1Dbinning(savename*"c", counts, extrema(boundaries)); end
@@ -165,7 +166,7 @@ function bin_2D(xfield::Vector{<:Real}, yfield::Vector{<:Real}, xboundaries::Vec
     Nbinx = size(xboundaries, 1) - 1
     Nbiny = size(yboundaries, 1) - 1
     @assert size(xfield, 1) == size(yfield, 1)
-    @assert size(xfield, 1) == size(weights, 1)
+    if !isnothing(weights); @assert size(xfield, 1) == size(weights, 1); end
     Nfield = size(xfield, 1)
     counts = zeros(Int64, Nbinx, Nbiny)
     if !isnothing(weights)
@@ -206,7 +207,7 @@ function bin_2D!(counts::Matrix{<:Real}, xfield::Vector{<:Real}, yfield::Vector{
     Nbinx = size(xboundaries, 1) - 1
     Nbiny = size(yboundaries, 1) - 1
     @assert size(xfield, 1) == size(yfield, 1)
-    @assert size(xfield, 1) == size(weights, 1)
+    if !isnothing(weights); @assert size(xfield, 1) == size(weights, 1); end
     Nfield = size(xfield, 1)
     if show_progress
         P = Progress(Nfield)
@@ -247,6 +248,9 @@ function bin_2D!(counts::Matrix{<:Real}, weights_binned::Matrix{<:Real}, xfield:
             idx_p += 1
             ProgressMeter.update!(P, idx_p)
         end 
+    end 
+    if calc_mean
+        weights_binned ./= counts
     end 
     if !isnothing(savename); write_2Dbinning(savename*"c", counts, extrema(xboundaries), extrema(yboundaries)); end
     if !isnothing(savename)&&!isnothing(weights); write_2Dbinning(savename*"w", counts, extrema(xboundaries), extrema(yboundaries)); end
